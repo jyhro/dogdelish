@@ -21,6 +21,6 @@
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": false
   },
-  "include": ["src/**/*"],
+  "include": ["src/**/*", "../client/src/lib"],
   "exclude": ["node_modules", "dist"]
 }

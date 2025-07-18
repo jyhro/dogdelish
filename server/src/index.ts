@@ -1,23 +1,46 @@
-import { Hono } from 'hono'
-import { cors } from 'hono/cors'
-import type { ApiResponse } from 'shared/dist'
+import Express from "express";
+import helmet from "helmet";
+import morgan from "morgan";
+import cors from "cors";
+import adminRoute from "./routes/admin";
+import userRoute from './routes/users.route'
+import productRoute from './routes/products';
+import { loginRouter, registerRouter } from "./routes/user";
 
-const app = new Hono()
+const app = Express();
 
-app.use(cors())
+const corsOptions = {
+	origin: "*",
+	methods: ["GET", "POST", "PUT", "DELETE"],
+	allowedHeaders: ["Content-Type", "Authorization"],
+	credentials: true,
+};
 
-app.get('/', (c) => {
-  return c.text('Hello Hono!')
-})
+app.use(helmet());
+app.use(Express.json());
+app.use(cors(corsOptions));
+app.use(Express.urlencoded({ extended: true }));
+app.use(morgan("dev"));
 
-app.get('/hello', async (c) => {
+app.get("/", (_, res) => {
+	res.send("Welcome to DogDelish API!");
+});
 
-  const data: ApiResponse = {
-    message: "Hello BHVR!",
-    success: true
-  }
+app.get("/healthcheck", (_, res) => {
+	res.status(200).send({
+		status: "ok",
+		timestamp: new Date().toISOString(),
+	});
+});
 
-  return c.json(data, { status: 200 })
-})
+app.use("/users", userRoute);
+app.use("/admin", adminRoute);
+app.use("/api/products", productRoute);
+app.use('/api', loginRouter)
+app.use('/api', registerRouter)
 
-export default app
+app.listen(3000, () => {
+	console.log("Server is running on http://localhost:3000");
+});
+
+export default app;

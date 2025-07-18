@@ -1,55 +1,105 @@
-import { useState } from 'react'
-import beaver from './assets/beaver.svg'
-import { ApiResponse } from 'shared'
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { useEffect, useState } from "react";
+import Navbar from "./pages/Navbar";
+import type { CartTypes, ProductTypes, UserTypes } from "@shared/types";
+import Home from "./pages/Home";
+import './app.css'
+import Products from "./pages/Products";
+import Appointments from "./pages/Appointments";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import Dashboard from "./pages/Dashboard";
 
-const SERVER_URL = import.meta.env.VITE_SERVER_URL || "http://localhost:3000"
+export default function App() {
+	const [user, setUser] = useState<UserTypes | null>(null);
+	const [cart, setCart] = useState<CartTypes[]>([]); // Adjust type as needed
 
-function App() {
-  const [data, setData] = useState<ApiResponse | undefined>()
+	useEffect(() => {
+		const savedUser = localStorage.getItem("user");
+		if (savedUser) {
+			setUser(JSON.parse(savedUser));
+		}
 
-  async function sendRequest() {
-    try {
-      const req = await fetch(`${SERVER_URL}/hello`)
-      const res: ApiResponse = await req.json()
-      setData(res)
-    } catch (error) {
-      console.log(error)
-    }
-  }
+		// Cargar carrito desde localStorage
+		const savedCart = localStorage.getItem("cart");
+		if (savedCart) {
+			setCart(JSON.parse(savedCart));
+		}
+	}, []);
 
-  return (
-    <div className="max-w-xl mx-auto flex flex-col gap-6 items-center justify-center min-h-screen">
-      <a href="https://github.com/stevedylandev/bhvr" target="_blank">
-        <img
-          src={beaver}
-          className="w-16 h-16 cursor-pointer"
-          alt="beaver logo"
-        />
-      </a>
-      <h1 className="text-5xl font-black">bhvr</h1>
-      <h2 className="text-2xl font-bold">Bun + Hono + Vite + React</h2>
-      <p>A typesafe fullstack monorepo</p>
-      <div className='flex items-center gap-4'>
-        <button
-          onClick={sendRequest}
-          className="bg-black text-white px-2.5 py-1.5 rounded-md"
-        >
-          Call API
-        </button>
-        <a target='_blank' href="https://bhvr.dev" className='border-1 border-black text-black px-2.5 py-1.5 rounded-md'>
-          Docs
-        </a>
-      </div>
-        {data && (
-          <pre className="bg-gray-100 p-4 rounded-md">
-            <code>
-            Message: {data.message} <br />
-            Success: {data.success.toString()}
-            </code>
-          </pre>
-        )}
-    </div>
-  )
+	const addToCart = (product: ProductTypes, quantity = 1) => {
+		const existingItem = cart.find((item) => item.id === product.id);
+		let newCart: CartTypes[];
+
+		if (existingItem) {
+			newCart = cart.map((item) =>
+				item.id === product.id
+					? { ...item, quantity: item.quantity + quantity }
+					: item,
+			);
+		} else {
+			newCart = [...cart, { ...product, quantity }];
+		}
+
+		setCart(newCart);
+		localStorage.setItem("cart", JSON.stringify(newCart));
+	};
+
+	const removeFromCart = (productId: number) => {
+		const newCart = cart.filter((item) => item.id !== productId);
+		setCart(newCart);
+		localStorage.setItem("cart", JSON.stringify(newCart));
+	};
+
+	const updateCartQuantity = (productId: number, quantity: number) => {
+		if (quantity <= 0) {
+			removeFromCart(productId);
+			return;
+		}
+
+		const newCart = cart.map((item) =>
+			item.id === productId ? { ...item, quantity } : item,
+		);
+		setCart(newCart);
+		localStorage.setItem("cart", JSON.stringify(newCart));
+	};
+
+  const clearCart = () => {
+		setCart([]);
+		localStorage.removeItem("cart");
+	};
+
+	return (
+		<Router>
+			<main className="min-h-screen bg-background text-primary">
+				<Navbar user={user} setUser={setUser} cartItemsCount={cart.length} />
+				<Routes>
+					<Route path="/" element={<Home />} />
+          <Route
+						path="/products"
+						element={<Products addToCart={addToCart} />}
+					/>
+					<Route path="/appointments" element={<Appointments user={user} />} />
+					<Route path="/login" element={<Login setUser={setUser} />} />
+					<Route path="/register" element={<Register setUser={setUser} />} />
+					<Route path="/dashboard" element={<Dashboard user={user} />} />
+					{/*
+					<Route path="/admin" element={<AdminDashboard user={user} />} />
+					<Route path="/asistente-ai" element={<AIAssistant user={user} />} />
+					<Route
+						path="/carrito"
+						element={
+							<Cart
+								cart={cart}
+								updateQuantity={updateCartQuantity}
+								removeItem={removeFromCart}
+								clearCart={clearCart}
+								user={user}
+							/>
+						}
+					/> */}
+				</Routes>
+			</main>
+		</Router>
+	);
 }
-
-export default App
